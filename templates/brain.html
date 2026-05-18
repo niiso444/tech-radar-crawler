@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>知识网络 — Second Brain</title>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0d1117;color:#c9d1d9;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow:hidden;
+  display:flex;height:100vh}
+#graph-area{flex:1;position:relative;min-width:0}
+#panel{width:0;background:#161b22;border-left:1px solid #30363d;overflow-y:auto;transition:width .25s ease;
+  flex-shrink:0;font-size:13px;line-height:1.6}
+#panel.open{width:380px;padding:24px}
+#panel h2{font-size:16px;color:#f0f6fc;margin-bottom:4px}
+#panel .url{font-size:12px;color:#58a6ff;word-break:break-all;margin-bottom:12px;display:block}
+#panel .url:hover{text-decoration:underline}
+#panel .stat-row{display:flex;gap:16px;margin:10px 0;flex-wrap:wrap}
+#panel .stat{background:#0d1117;border:1px solid #30363d;border-radius:6px;padding:6px 12px}
+#panel .stat .val{font-weight:600;color:#f0f6fc;font-size:14px}
+#panel .stat .lbl{font-size:11px;color:#8b949e}
+#panel h3{font-size:13px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;
+  margin:18px 0 6px;padding-top:14px;border-top:1px solid #30363d}
+#panel h3:first-of-type{border-top:none;margin-top:0;padding-top:0}
+#panel .tags{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+#panel .tag{background:#1c2128;border:1px solid #30363d;border-radius:12px;padding:2px 8px;font-size:11px;color:#8b949e}
+#panel p{color:#c9d1d9;margin:4px 0}
+#panel .empty{color:#484f58;text-align:center;margin-top:60px}
+#panel .close-btn{position:absolute;top:12px;right:16px;background:none;border:none;color:#8b949e;
+  font-size:20px;cursor:pointer;padding:4px 8px;display:none}
+#panel.open .close-btn{display:block}
+header{position:fixed;top:0;left:0;right:0;z-index:10;padding:12px 20px;
+  background:linear-gradient(180deg,rgba(13,17,23,.95) 60%,rgba(13,17,23,0));
+  display:flex;align-items:center;gap:16px;pointer-events:none}
+header>*{pointer-events:auto}
+header h1{font-size:18px;font-weight:600;letter-spacing:-.3px}
+header .sub{font-size:13px;color:#8b949e}
+header .back{color:#58a6ff;text-decoration:none;font-size:13px;margin-left:auto}
+header .back:hover{text-decoration:underline}
+header .source-switch{display:flex;gap:4px;margin-left:12px}
+header .source-switch button{background:#1c2128;border:1px solid #30363d;color:#8b949e;padding:4px 10px;
+  border-radius:6px;font-size:12px;cursor:pointer}
+header .source-switch button.active{background:#58a6ff;color:#fff;border-color:#58a6ff}
+#graph-svg{width:100vw;height:100vh}
+.legend{position:fixed;bottom:20px;left:20px;z-index:10;
+  background:rgba(22,27,34,.9);border:1px solid #30363d;border-radius:8px;
+  padding:10px 14px;font-size:12px}
+.legend .item{display:flex;align-items:center;gap:8px;margin:3px 0}
+.legend .dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.link{stroke:#30363d;stroke-opacity:.5}
+.nodetext{font-size:9px;fill:#8b949e;pointer-events:none;
+  text-shadow:0 1px 3px rgba(13,17,23,.8)}
+.node-halo{stroke:#58a6ff;stroke-width:2.5;stroke-opacity:0;fill:none;pointer-events:none}
+.node-halo.active{stroke-opacity:.8}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>知识网络</h1>
+  <span class="sub">Second Brain</span>
+  <div class="source-switch" id="sourceSwitch">
+    <button data-source="github" class="active">GitHub</button>
+    <button data-source="aihot">AI Hot</button>
+    <button data-source="linuxdo">Linux.do</button>
+    <button data-source="all">全部</button>
+  </div>
+  <a class="back" href="/all">← 信息流</a>
+</header>
+
+<div id="graph-area">
+  <svg id="graph-svg"></svg>
+</div>
+
+<div id="panel" class="open">
+  <button class="close-btn" onclick="closePanel()">×</button>
+  <div class="empty">
+    点击节点查看详情<br>
+    <small>项目 → 释义 · 用途 · 前景</small>
+  </div>
+</div>
+
+<div class="legend" id="legend"></div>
+
+<script>
+const W = window.innerWidth, H = window.innerHeight;
+const svg = d3.select("#graph-svg").attr("viewBox", [0, 0, W, H]);
+const g = svg.append("g");
+
+const zoom = d3.zoom().scaleExtent([.15, 6])
+  .on("zoom", (e) => g.attr("transform", e.transform));
+svg.call(zoom);
+
+const sim = d3.forceSimulation()
+  .force("link", d3.forceLink().id(d => d.id).distance(d => 120 / (d.weight || 1)))
+  .force("charge", d3.forceManyBody().strength(d => d.group !== "project" ? -120 : -350))
+  .force("center", d3.forceCenter(W / 2, H / 2))
+  .force("collide", d3.forceCollide(d => d.size + 2));
+
+const panel = document.getElementById("panel");
+const graphArea = document.getElementById("graph-area");
+let currentSource = "github";
+let activeNode = null;
+
+// Source switch
+document.querySelectorAll("#sourceSwitch button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#sourceSwitch button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentSource = btn.dataset.source;
+    loadGraph(currentSource);
+  });
+});
+
+function loadGraph(source) {
+  const url = source === "all" ? "/brain/data" : `/brain/data?source=${source}`;
+  fetch(url).then(r => r.json()).then(renderGraph);
+}
+
+function closePanel() {
+  panel.classList.remove("open");
+  if (activeNode) d3.select(activeNode).select(".node-halo").classed("active", false);
+  activeNode = null;
+}
+
+function showDetail(d) {
+  panel.classList.add("open");
+  let html = `<h2>${d.label}</h2>`;
+  if (d.url) html += `<a class="url" href="${d.url}" target="_blank">${d.url}</a>`;
+
+  if (d.group === "project") {
+    html += `<div class="stat-row">
+      <div class="stat"><div class="val">${d.stars ? d.stars.toLocaleString() : "-"} ★</div><div class="lbl">Star</div></div>
+      <div class="stat"><div class="val">${d.language || "-"}</div><div class="lbl">语言</div></div>
+    </div>`;
+    if (d.defn) html += `<h3>释义</h3><p>${d.defn}</p>`;
+    if (d.use) html += `<h3>用途</h3><p>${d.use}</p>`;
+    if (d.prospect) html += `<h3>前景</h3><p>${d.prospect}</p>`;
+  } else if (d.group === "topic") {
+    html += `<p>主题标签 — ${d.label}</p><p>连接了 ${d.connections || 0} 个项目</p>`;
+  } else if (d.group === "keyword") {
+    html += `<p>语义关键词 — ${d.label}</p><p>从项目描述中提取的概念</p>`;
+  } else if (d.group === "aihot") {
+    html += `<h3>AI 热点</h3><p>${d.defn || d.desc_cn || ""}</p>`;
+    if (d.date) html += `<div class="stat"><div class="lbl">日期</div><div class="val">${d.date}</div></div>`;
+  }
+
+  panel.innerHTML = html + '<button class="close-btn" onclick="closePanel()" style="display:block">×</button>';
+}
+
+function renderGraph(data) {
+  g.selectAll("*").remove();
+  panel.classList.remove("open");
+  activeNode = null;
+
+  const nodes = data.nodes, links = data.edges;
+
+  // Edge counts for topic/keyword nodes
+  const edgeCount = {};
+  links.forEach(l => {
+    const src = typeof l.source === "object" ? l.source.id : l.source;
+    const tgt = typeof l.target === "object" ? l.target.id : l.target;
+    edgeCount[src] = (edgeCount[src] || 0) + 1;
+    edgeCount[tgt] = (edgeCount[tgt] || 0) + 1;
+  });
+  nodes.forEach(n => { n.connections = edgeCount[n.id] || 0; });
+
+  // Links
+  const link = g.append("g").selectAll("line").data(links).join("line")
+    .attr("class", "link")
+    .attr("stroke-width", d => Math.max(.5, d.weight * .8));
+
+  // Nodes
+  const node = g.append("g").selectAll("g").data(nodes).join("g")
+    .call(d3.drag()
+      .on("start", (e, d) => {
+        if (!e.active) sim.alphaTarget(.3).restart();
+        d.fx = d.x; d.fy = d.y;
+      })
+      .on("drag", (e, d) => { d.fx = e.x; d.fy = e.y; })
+      .on("end", (e, d) => {
+        if (!e.active) sim.alphaTarget(0);
+        d.fx = null; d.fy = null;
+      }));
+
+  // Circles for project and aihot nodes
+  node.filter(d => d.group === "project" || d.group === "aihot")
+    .append("circle")
+    .attr("class", "node-halo")
+    .attr("r", d => d.size * .7 + 4);
+
+  node.filter(d => d.group === "project" || d.group === "aihot")
+    .append("circle")
+    .attr("r", d => d.size * .7)
+    .attr("fill", d => d.color)
+    .attr("stroke", "#0d1117")
+    .attr("stroke-width", 2)
+    .attr("cursor", "pointer")
+    .on("click", (e, d) => {
+      // Highlight
+      if (activeNode) d3.select(activeNode).select(".node-halo").classed("active", false);
+      activeNode = e.currentTarget.parentNode;
+      d3.select(activeNode).select(".node-halo").classed("active", true);
+      showDetail(d);
+    });
+
+  // Labels
+  node.filter(d => d.group === "project" || d.group === "aihot")
+    .append("text").attr("class", "nodetext")
+    .attr("dy", d => d.size * .7 + 11)
+    .text(d => d.label.length > 16 ? d.label.slice(0,15) + "…" : d.label)
+    .attr("text-anchor", "middle");
+
+  // Rect for topic/keyword
+  node.filter(d => d.group === "topic" || d.group === "keyword")
+    .append("rect")
+    .attr("width", d => d.size).attr("height", d => d.size)
+    .attr("x", d => -d.size/2).attr("y", d => -d.size/2)
+    .attr("fill", d => d.color).attr("stroke", "#0d1117")
+    .attr("stroke-width", 1.5).attr("rx", 3)
+    .attr("transform", d => `rotate(45,0,0)`)
+    .attr("cursor", "pointer")
+    .on("click", (e, d) => showDetail(d));
+
+  node.filter(d => d.group === "topic" || d.group === "keyword")
+    .append("text").attr("class", "nodetext")
+    .attr("dy", d => d.size/2 + 11)
+    .text(d => d.label.length > 12 ? d.label.slice(0,11) + "…" : d.label)
+    .attr("text-anchor", "middle");
+
+  // Legend
+  const langs = [...new Set(nodes.filter(n => n.group === "project").map(n => n.language).filter(Boolean))];
+  let lhtml = '<div style="font-weight:600;margin-bottom:4px;color:#f0f6fc">语言</div>';
+  langs.sort().slice(0, 10).forEach(l => {
+    const c = nodes.find(n => n.language === l)?.color || "#888";
+    lhtml += `<div class="item"><span class="dot" style="background:${c}"></span> ${l}</div>`;
+  });
+  lhtml += '<div style="margin-top:6px;font-weight:600;color:#f0f6fc">节点</div>';
+  lhtml += '<div class="item"><span class="dot" style="background:#666"></span> 标签</div>';
+  lhtml += '<div class="item"><span class="dot" style="background:#8b5cf6"></span> 语义</div>';
+  if (nodes.some(n => n.group === "aihot")) {
+    lhtml += '<div class="item"><span class="dot" style="background:#f97316"></span> AI热点</div>';
+  }
+  document.getElementById("legend").innerHTML = lhtml;
+
+  // Simulation
+  sim.nodes(nodes);
+  sim.force("link").links(links);
+  sim.alpha(.5).restart();
+  sim.on("tick", () => {
+    link.attr("x1", d => d.source.x).attr("y1", d => d.source.y)
+        .attr("x2", d => d.target.x).attr("y2", d => d.target.y);
+    node.attr("transform", d => `translate(${d.x},${d.y})`);
+  });
+}
+
+// Initial load
+loadGraph("github");
+</script>
+</body>
+</html>

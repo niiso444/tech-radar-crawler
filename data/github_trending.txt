@@ -1,0 +1,112 @@
+============================================================
+GitHub Trending 热门项目
+============================================================
+
+#1  PaddlePaddle/PaddleOCR
+    语言: Python
+    Star: 77,450  |  Fork: 10,396
+    描述: （无描述）
+    链接: https://github.com/PaddlePaddle/PaddleOCR
+
+#2  lobehub/lobehub
+    语言: TypeScript
+    Star: 76,596  |  Fork: 15,117
+    描述: （无描述）
+    链接: https://github.com/lobehub/lobehub
+
+#3  datawhalechina/hello-agents
+    语言: Python
+    Star: 44,914  |  Fork: 5,453
+    描述: （无描述）
+    链接: https://github.com/datawhalechina/hello-agents
+
+#4  addyosmani/agent-skills
+    语言: Shell
+    Star: 35,996  |  Fork: 4,070
+    描述: （无描述）
+    链接: https://github.com/addyosmani/agent-skills
+
+#5  Hmbown/DeepSeek-TUI
+    语言: Rust
+    Star: 22,225  |  Fork: 1,747
+    描述: （无描述）
+    链接: https://github.com/Hmbown/DeepSeek-TUI
+
+#6  cheahjs/free-llm-api-resources
+    语言: Python
+    Star: 21,077  |  Fork: 2,140
+    描述: （无描述）
+    链接: https://github.com/cheahjs/free-llm-api-resources
+
+#7  anthropics/claude-plugins-official
+    语言: Python
+    Star: 18,920  |  Fork: 2,321
+    描述: （无描述）
+    链接: https://github.com/anthropics/claude-plugins-official
+
+#8  anthropics/financial-services
+    语言: Python
+    Star: 15,785  |  Fork: 1,983
+    描述: （无描述）
+    链接: https://github.com/anthropics/financial-services
+
+#9  HKUDS/AI-Trader
+    语言: Python
+    Star: 14,815  |  Fork: 2,446
+    描述: （无描述）
+    链接: https://github.com/HKUDS/AI-Trader
+
+#10  freemocap/freemocap
+    语言: Python
+    Star: 8,315  |  Fork: 732
+    描述: （无描述）
+    链接: https://github.com/freemocap/freemocap
+
+#11  LearningCircuit/local-deep-research
+    语言: Python
+    Star: 6,815  |  Fork: 604
+    描述: （无描述）
+    链接: https://github.com/LearningCircuit/local-deep-research
+
+#12  decolua/9router
+    语言: JavaScript
+    Star: 5,812  |  Fork: 1,092
+    描述: （无描述）
+    链接: https://github.com/decolua/9router
+
+#13  z-lab/dflash
+    语言: Python
+    Star: 3,907  |  Fork: 269
+    描述: （无描述）
+    链接: https://github.com/z-lab/dflash
+
+#14  CloakHQ/CloakBrowser
+    语言: Python
+    Star: 3,314  |  Fork: 257
+    描述: （无描述）
+    链接: https://github.com/CloakHQ/CloakBrowser
+
+#15  vllm-project/vllm-ascend
+    语言: Python
+    Star: 2,043  |  Fork: 1,175
+    描述: （无描述）
+    链接: https://github.com/vllm-project/vllm-ascend
+
+#16  awslabs/aidlc-workflows
+    语言: Python
+    Star: 1,819  |  Fork: 307
+    描述: （无描述）
+    链接: https://github.com/awslabs/aidlc-workflows
+
+#17  flutter/skills
+    语言: Dart
+    Star: 1,751  |  Fork: 94
+    描述: （无描述）
+    链接: https://github.com/flutter/skills
+
+#18  openai/plugins
+    语言: Python
+    Star: 1,045  |  Fork: 133
+    描述: （无描述）
+    链接: https://github.com/openai/plugins
+

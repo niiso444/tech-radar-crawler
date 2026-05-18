@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{% if query %}{{ query }} — 搜索结果{% else %}搜索 — Tech Radar{% endif %}{% endblock %}
+
+{% block content %}
+
+<div class="card" style="margin-bottom:20px;">
+    <form action="/search" method="get" style="display:flex;gap:12px;align-items:center;">
+        <input type="text" name="q" value="{{ query }}" placeholder="搜索技术话题..."
+               style="flex:1;padding:10px 16px;border:2px solid var(--border);border-radius:8px;font-size:16px;background:var(--bg);color:var(--fg);">
+        <select name="source" style="padding:10px 12px;border:2px solid var(--border);border-radius:8px;font-size:14px;background:var(--bg);color:var(--fg);">
+            <option value="">全部来源</option>
+            <option value="github" {% if source_filter == 'github' %}selected{% endif %}>GitHub</option>
+            <option value="linuxdo" {% if source_filter == 'linuxdo' %}selected{% endif %}>Linux.do</option>
+            <option value="telegram" {% if source_filter == 'telegram' %}selected{% endif %}>Telegram</option>
+
+        </select>
+        <button type="submit" style="padding:10px 24px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;">搜索</button>
+    </form>
+</div>
+
+{% if query %}
+<div style="margin-bottom:16px;color:var(--dim);font-size:14px;">
+    搜索 "<strong>{{ query }}</strong>" 找到 <strong>{{ items|length }}</strong> 条结果
+</div>
+{% endif %}
+
+<div class="repo-list">
+    {% if items %}
+    {% for item in items %}
+    <a href="{{ item.url or '#' }}" target="_blank" rel="noopener" class="repo-card">
+        <div class="source-badge source-{{ item.source }}">{{ item.source }}</div>
+        <div class="repo-body">
+            <div class="repo-title">
+                <span class="repo-name">{{ item.title }}</span>
+            </div>
+            {% if item.description_cn or item.description %}
+            <div class="repo-desc{% if item.description_cn %} cn{% endif %}">
+                {{ (item.description_cn or item.description)[:200] }}{% if (item.description_cn or item.description)|length > 200 %}...{% endif %}
+            </div>
+            {% endif %}
+            <div class="repo-meta">
+                {% if item.author %}<span class="repo-meta-item">{{ item.author }}</span>{% endif %}
+                {% if item.published_at %}
+                <span class="repo-meta-item">
+                    {{ item.published_at.strftime("%m-%d %H:%M") if item.published_at is not string else item.published_at[:16] }}
+                </span>
+                {% endif %}
+                {% if item.score %}<span class="repo-meta-item">评分: {{ "%.1f"|format(item.score) }}</span>{% endif %}
+            </div>
+        </div>
+    </a>
+    {% endfor %}
+    {% else %}
+    {% if query %}
+    <div class="empty-state">
+        <div class="empty-icon">&#128270;</div>
+        <h3>没有找到相关结果</h3>
+        <p>试试其他关键词</p>
+    </div>
+    {% endif %}
+    {% endif %}
+</div>
+
+{% endblock %}

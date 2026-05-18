@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Telegram — Tech Radar{% endblock %}
+
+{% block content %}
+
+<div class="hero-stats">
+    <div class="stat-card">
+        <div class="stat-icon telegram">&#9679;</div>
+        <div class="stat-body">
+            <div class="stat-val">{{ items|length }}</div>
+            <div class="stat-lbl">最新消息</div>
+        </div>
+    </div>
+</div>
+
+<div class="repo-list">
+    {% if items %}
+    {% for item in items %}
+    <div class="repo-card" style="cursor:default;">
+        <div class="repo-body" style="margin-left:0;">
+            <div class="repo-title">
+                <span class="lang-badge telegram">{{ item.chat_name }}</span>
+                {% if item.author %}
+                <span class="repo-meta-item">{{ item.author }}</span>
+                {% endif %}
+            </div>
+            <div class="repo-desc" style="white-space:pre-wrap;word-break:break-word;">
+                {{ item.text[:500] }}{% if item.text|length > 500 %}...{% endif %}
+            </div>
+            <div class="repo-meta">
+                {% if item.has_media %}<span class="repo-meta-item">&#128206; 含媒体</span>{% endif %}
+                {% if item.published_at %}
+                <span class="repo-meta-item">
+                    {{ item.published_at.strftime("%m-%d %H:%M") if item.published_at is not string else item.published_at[:16] }}
+                </span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">&#128269;</div>
+        <h3>暂无数据</h3>
+        <p>请确保已配置 TELEGRAM_BOT_TOKEN 和 TELEGRAM_CHAT_IDS 并运行 python cli.py crawl --source telegram</p>
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}

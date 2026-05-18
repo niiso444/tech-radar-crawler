@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Linux.do — Tech Radar{% endblock %}
+
+{% block content %}
+
+<div class="hero-stats">
+    <div class="stat-card">
+        <div class="stat-icon linuxdo">&#9679;</div>
+        <div class="stat-body">
+            <div class="stat-val">{{ items|length }}</div>
+            <div class="stat-lbl">话题</div>
+        </div>
+    </div>
+    {% for c in categories[:5] %}
+    <div class="stat-card">
+        <div class="stat-icon linuxdo">&#35;</div>
+        <div class="stat-body">
+            <div class="stat-val">{{ c.cnt }}</div>
+            <div class="stat-lbl">{{ c.category }}</div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% if categories %}
+<div class="lang-bar">
+    <a href="/linuxdo" class="lang-tab{% if not current_category %} active{% endif %}">全部</a>
+    {% for c in categories %}
+    <a href="/linuxdo?category={{ c.category|urlencode }}" class="lang-tab{% if current_category == c.category %} active{% endif %}">{{ c.category }} ({{ c.cnt }})</a>
+    {% endfor %}
+</div>
+{% endif %}
+
+<div class="repo-list">
+    {% if items %}
+    {% for item in items %}
+    <a href="{{ item.url }}" target="_blank" rel="noopener" class="repo-card">
+        <div class="repo-body" style="margin-left:0;">
+            <div class="repo-title">
+                <span class="repo-name">{{ item.title }}</span>
+            </div>
+            {% if item.excerpt %}
+            <div class="repo-desc">{{ item.excerpt[:150] }}{% if item.excerpt|length > 150 %}...{% endif %}</div>
+            {% endif %}
+            <div class="repo-meta">
+                {% if item.category %}
+                <span class="lang-badge {{ item.category|lower }}">{{ item.category }}</span>
+                {% endif %}
+                {% for t in item.tags[:5] %}
+                <span class="topic-pill">{{ t }}</span>
+                {% endfor %}
+                {% if item.author %}<span class="repo-meta-item">{{ item.author }}</span>{% endif %}
+                <span class="repo-meta-item">{{ item.posts_count }} 回复</span>
+                <span class="repo-meta-item">{{ item.views_count }} 浏览</span>
+                <span class="repo-meta-item">{{ item.likes_count }} 赞</span>
+                {% if item.published_at %}
+                <span class="repo-meta-item">
+                    {{ item.published_at.strftime("%m-%d %H:%M") if item.published_at is not string else item.published_at[:16] }}
+                </span>
+                {% endif %}
+            </div>
+        </div>
+    </a>
+    {% endfor %}
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">&#128269;</div>
+        <h3>暂无数据</h3>
+        <p>运行 python cli.py crawl --source linuxdo 采集数据</p>
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}

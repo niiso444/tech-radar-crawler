@@ -1,0 +1,23 @@
+爬取结果 - books.toscrape.com
+========================================
+
+1. 《A Light in the Attic》
+   价格: Â£51.77
+   库存: In stock
+
+2. 《Tipping the Velvet》
+   价格: Â£53.74
+   库存: In stock
+
+3. 《Soumission》
+   价格: Â£50.10
+   库存: In stock
+
+4. 《Sharp Objects》
+   价格: Â£47.82
+   库存: In stock
+
+5. 《Sapiens: A Brief History of Humankind》
+   价格: Â£54.23
+   库存: In stock
+

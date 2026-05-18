@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}404 — GH Trending{% endblock %}
+{% block nav_date %}{% endblock %}
+
+{% block content %}
+
+<div class="empty-state" style="margin-top:40px;">
+    <div class="empty-icon" style="font-size:64px;font-weight:800;color:var(--accent);">404</div>
+    <h3 style="margin-top:16px;">{{ owner }}/{{ name }} 未收录</h3>
+    <p>该仓库尚未被采集，或名称有误</p>
+    <p style="margin-top:8px;">请先运行 <code>python cli.py crawl</code> 采集数据，再回来查看</p>
+    <p style="margin-top:16px;">
+        <a href="/" class="back-link">&larr; 返回首页</a>
+    </p>
+</div>
+
+{% endblock %}

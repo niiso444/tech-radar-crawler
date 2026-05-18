@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% block title %}GH Trending — GitHub 热门开源项目榜单{% endblock %}
+{% block nav_date %}{{ last_crawl_date }}{% endblock %}
+
+{% block content %}
+
+<!-- Hero 统计栏 -->
+{% if stats %}
+<div class="hero-stats">
+    <div class="stat-card">
+        <div class="stat-icon trending">&#9733;</div>
+        <div class="stat-body">
+            <div class="stat-val">{{ "{:,}".format(stats.total_repos or 0) }}</div>
+            <div class="stat-lbl">收录项目</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon fire">&#9650;</div>
+        <div class="stat-body">
+            <div class="stat-val">{{ "{:,}".format(stats.trending_today or 0) }}</div>
+            <div class="stat-lbl">今日活跃</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon star">&#9827;</div>
+        <div class="stat-body">
+            <div class="stat-val">{{ stats.top_language or "-" }}</div>
+            <div class="stat-lbl">热门语言</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon clock">&#9716;</div>
+        <div class="stat-body">
+            <div class="stat-val">{{ last_crawl_date or "暂无" }}</div>
+            <div class="stat-lbl">最近更新</div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- 筛选栏 -->
+<div class="filter-bar">
+    <div class="lang-tabs">
+        <button class="lang-tab{% if not current_language %} active{% endif %}" data-lang="">全部</button>
+        {% for lang in available_languages %}
+        <button class="lang-tab{% if current_language == lang.language %} active{% endif %}" data-lang="{{ lang.language }}">
+            {{ lang.language }}<span class="cnt">{{ lang.cnt }}</span>
+        </button>
+        {% endfor %}
+    </div>
+    <div class="filter-right">
+        <input type="text" class="search-input" id="repoSearch" placeholder="搜索项目...">
+        <select class="time-select" id="dateSelect" onchange="onDateChange(this.value)">
+            <option value="">最新</option>
+            {% for d in snapshot_dates %}
+            <option value="{{ d }}" {% if current_date == d %}selected{% endif %}>{{ d[-5:] }}</option>
+            {% endfor %}
+        </select>
+        <select class="time-select" onchange="onTimeRangeChange(this.value)">
+            <option value="daily" {% if current_time_range == 'daily' %}selected{% endif %}>今日</option>
+            <option value="weekly" {% if current_time_range == 'weekly' %}selected{% endif %}>本周</option>
+        </select>
+    </div>
+</div>
+
+<!-- 主内容区 -->
+<div class="main-grid">
+    <!-- 左侧：仓库卡片列表 -->
+    <div class="repo-list">
+        {% if repos %}
+        {% for r in repos %}
+        <a href="/repo/{{ r.owner }}/{{ r.name }}" class="repo-card{% if r.rank <= 3 %} rank-{{ r.rank }}{% endif %}"
+           data-language="{{ r.language or 'unknown' }}"
+           data-search-text="{{ r.owner }} {{ r.name }} {{ r.description_cn or '' }} {{ r.description or '' }} {{ r.language or '' }} {% for t in r.topics %}{{ t }} {% endfor %}">
+            <div class="rank-badge">{{ r.rank }}</div>
+            <div class="repo-body">
+                <div class="repo-title">
+                    <img class="repo-avatar" src="https://github.com/{{ r.owner }}.png" loading="lazy" width="22" height="22"
+                         onerror="this.style.display='none'" alt="">
+                    <span class="repo-name">{{ r.owner }}/{{ r.name }}</span>
+                </div>
+                {% set desc = r.description_cn or r.description %}
+                {% if desc %}
+                <div class="repo-desc{% if r.description_cn %} cn{% endif %}">{{ desc[:120] }}{% if desc|length > 120 %}...{% endif %}</div>
+                {% endif %}
+                <div class="repo-meta">
+                    <span class="repo-meta-item">&#9733; {{ "{:,}".format(r.stars) }}</span>
+                    {% if r.stars_today %}
+                    <span class="repo-meta-item trending">&#9650; {{ "{:,}".format(r.stars_today) }}</span>
+                    {% endif %}
+                    <span class="repo-meta-item">&#9741; {{ "{:,}".format(r.forks) }}</span>
+                    {% if r.language %}
+                    <span class="lang-badge {{ r.language|lower }}">{{ r.language }}</span>
+                    {% endif %}
+                    {% for t in r.topics[:3] %}
+                    <span class="topic-pill">{{ t }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+        </a>
+        {% endfor %}
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">&#128269;</div>
+            <h3>暂无数据</h3>
+            <p>请先运行 <code>python cli.py crawl</code> 采集数据</p>
+        </div>
+        {% endif %}
+        <div id="searchEmpty" class="empty-state" style="display:none;">
+            <div class="empty-icon">&#128270;</div>
+            <h3>没有匹配的项目</h3>
+            <p>试试其他关键词</p>
+        </div>
+    </div>
+
+    <!-- 右侧边栏 -->
+    <div class="sidebar">
+        <!-- 语言分布图 -->
+        {% if lang_count %}
+        <div class="sidebar-card">
+            <h3>语言分布</h3>
+            <div class="chart-wrap"><canvas id="langChart"></canvas></div>
+        </div>
+        {% endif %}
+
+        <!-- 本周新秀 -->
+        {% if newcomers %}
+        <div class="sidebar-card">
+            <h3>本周新秀</h3>
+            {% for n in newcomers %}
+            <a href="/repo/{{ n.owner }}/{{ n.name }}" class="newcomer-item">
+                <img class="newcomer-avatar" src="https://github.com/{{ n.owner }}.png" loading="lazy" width="28" height="28"
+                     onerror="this.style.display='none'" alt="">
+                <div class="newcomer-body">
+                    <span class="name">{{ n.owner }}/{{ n.name }}</span>
+                    <span class="meta">
+                        &#9733; {{ "{:,}".format(n.stars) }}
+                        {% if n.stars_today %}&middot; <span style="color:var(--green);">+{{ "{:,}".format(n.stars_today) }}</span>{% endif %}
+                    </span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}
+
+{% block head %}
+{% if lang_count %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    var ctx = document.getElementById("langChart");
+    if (!ctx) return;
+    new Chart(ctx, {
+        type: "doughnut",
+        data: {
+            labels: [{% for l in lang_count %}"{{ l|e }}",{% endfor %}],
+            datasets: [{
+                data: [{% for _, c in lang_count.items() %}{{ c }},{% endfor %}],
+                backgroundColor: [
+                    "#2563eb","#e8a838","#16a34a","#dc2626","#8b5cf6",
+                    "#ec4899","#06b6d4","#f97316","#64748b","#84cc16"
+                ],
+                borderWidth: 0,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "65%",
+            plugins: {
+                legend: {
+                    position: "bottom",
+                    labels: { boxWidth: 10, padding: 14, font: { size: 12 }, color: document.documentElement.classList.contains("dark") ? "#8b949e" : "#5c6370" }
+                }
+            },
+        }
+    });
+});
+</script>
+{% endif %}
+<script>
+function onDateChange(date) {
+    var params = new URLSearchParams(window.location.search);
+    if (date) params.set('date', date);
+    else params.delete('date');
+    window.location.search = params.toString();
+}
+function onTimeRangeChange(range) {
+    var params = new URLSearchParams(window.location.search);
+    params.set('time_range', range);
+    window.location.search = params.toString();
+}
+</script>
+{% endblock %}

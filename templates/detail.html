@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}{{ repo.owner }}/{{ repo.name }} — Tech Radar{% endblock %}
+
+{% block content %}
+
+<!-- 面包屑 -->
+<div class="breadcrumb">
+    <a href="/">首页</a>
+    <span class="sep">/</span>
+    <span>{{ repo.owner }}/{{ repo.name }}</span>
+</div>
+
+<!-- 仓库头部 -->
+<div class="detail-header">
+    <div class="detail-title-row">
+        <h1><a href="{{ repo.url }}" target="_blank" rel="noopener">{{ repo.owner }}/{{ repo.name }}</a></h1>
+        {% if repo.language %}
+        <span class="lang-badge {{ repo.language|lower }}">{{ repo.language }}</span>
+        {% endif %}
+        {% if repo.rank %}
+        <span class="rank-badge" style="width:auto;padding:0 10px;">#{{ repo.rank }}</span>
+        {% endif %}
+    </div>
+
+    {% if repo.description %}
+    <div class="detail-desc">{{ repo.description }}</div>
+    {% endif %}
+
+    {% if repo.topics %}
+    <div class="topic-row">
+        {% for t in repo.topics %}<span class="topic-pill">{{ t }}</span>{% endfor %}
+    </div>
+    {% endif %}
+
+    <a href="{{ repo.url }}" target="_blank" rel="noopener" class="github-btn">
+        &#8599; 在 GitHub 上查看
+    </a>
+
+    <div class="detail-meta-row">
+        首次收录: {{ repo.first_seen.strftime("%Y-%m-%d") if repo.first_seen else "-" }}
+        {% if repo.last_commit_at %}
+        {% set lc = repo.last_commit_at if repo.last_commit_at is string else repo.last_commit_at.strftime("%Y-%m-%d") %}
+        &middot; 最近提交: {{ lc[:10] if lc is string else lc }}
+        {% endif %}
+    </div>
+</div>
+
+<!-- 推荐理由 -->
+{% if repo.description_cn %}
+<div class="curator-note">
+    <div class="cn-label">推荐理由</div>
+    <div class="cn-text">{{ repo.description_cn }}</div>
+</div>
+{% else %}
+<div class="curator-note-empty">
+    <p>暂无推荐理由</p>
+    <p>运行 <code>python cli.py annotate --repo {{ repo.owner }}/{{ repo.name }} --text "中文说明"</code> 添加编辑推荐</p>
+</div>
+{% endif %}
+
+<!-- 统计数字 -->
+{% if repo.stars or repo.forks or repo.watchers or repo.issues_total or repo.prs_total or repo.releases %}
+<div class="stats-grid">
+    {% if repo.stars %}
+    <div class="stat-cell">
+        <div class="val">{{ "{:,}".format(repo.stars) }}</div>
+        <div class="lbl">Star</div>
+    </div>
+    {% endif %}
+    {% if repo.rank %}
+    <div class="stat-cell">
+        <div class="val">#{{ repo.rank }}</div>
+        <div class="lbl">当前排名</div>
+    </div>
+    {% endif %}
+    {% if repo.forks %}
+    <div class="stat-cell">
+        <div class="val">{{ "{:,}".format(repo.forks) }}</div>
+        <div class="lbl">Fork</div>
+    </div>
+    {% endif %}
+    {% if repo.watchers %}
+    <div class="stat-cell">
+        <div class="val">{{ "{:,}".format(repo.watchers) }}</div>
+        <div class="lbl">Watcher</div>
+    </div>
+    {% endif %}
+    {% if repo.issues_total %}
+    <div class="stat-cell">
+        <div class="val">{{ "{:,}".format(repo.issues_total) }}</div>
+        <div class="lbl">Issues <span class="sub">({{ repo.issues_open or 0 }} open)</span></div>
+    </div>
+    {% endif %}
+    {% if repo.prs_total %}
+    <div class="stat-cell">
+        <div class="val">{{ "{:,}".format(repo.prs_total) }}</div>
+        <div class="lbl">PR <span class="sub">({{ repo.prs_open or 0 }} open)</span></div>
+    </div>
+    {% endif %}
+    {% if repo.releases %}
+    <div class="stat-cell">
+        <div class="val">{{ repo.releases }}</div>
+        <div class="lbl">Release</div>
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+
+<!-- Star 增长趋势 -->
+{% if history_labels and history_stars %}
+<div class="chart-card">
+    <h3>Star 增长趋势</h3>
+    <div class="chart-wrap"><canvas id="starChart"></canvas></div>
+</div>
+{% endif %}
+
+<a href="/" class="back-link">&larr; 返回首页</a>
+
+{% endblock %}
+
+{% block head %}
+{% if history_labels and history_stars %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    var ctx = document.getElementById("starChart").getContext("2d");
+    var isDark = document.documentElement.classList.contains("dark");
+    new Chart(ctx, {
+        type: "line",
+        data: {
+            labels: [{% for l in history_labels %}"{{ l }}",{% endfor %}],
+            datasets: [{
+                label: "Star",
+                data: [{% for s in history_stars %}{{ s }},{% endfor %}],
+                borderColor: isDark ? "#e8a838" : "#2563eb",
+                backgroundColor: isDark ? "rgba(232,168,56,.08)" : "rgba(37,99,235,.06)",
+                fill: true,
+                tension: 0.3,
+                pointRadius: 2,
+                pointHoverRadius: 5,
+                borderWidth: 2,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { display: false },
+                y: {
+                    ticks: { callback: function(v) { return (v/1000).toFixed(0) + "k"; } },
+                    grid: { color: isDark ? "rgba(255,255,255,.04)" : "rgba(0,0,0,.04)" }
+                },
+            },
+        }
+    });
+});
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}关注列表 — GH Trending{% endblock %}
+{% block nav_date %}{% endblock %}
+
+{% block content %}
+
+<div class="breadcrumb">
+    <a href="/">首页</a>
+    <span class="sep">/</span>
+    <span>关注列表</span>
+</div>
+
+<h2 style="font-size:20px;font-weight:700;margin-bottom:20px;letter-spacing:-0.3px;">我关注的项目</h2>
+
+{% if repos %}
+<div class="repo-list">
+    {% for r in repos %}
+    <a href="/repo/{{ r.owner }}/{{ r.name }}" class="repo-card"
+       data-language="{{ r.language or 'unknown' }}"
+       data-search-text="{{ r.owner }} {{ r.name }} {{ r.description_cn or '' }} {{ r.description or '' }}">
+        <div class="repo-body" style="margin-left:0;">
+            <div class="repo-title">
+                <img class="repo-avatar" src="https://github.com/{{ r.owner }}.png" loading="lazy" width="22" height="22"
+                     onerror="this.style.display='none'" alt="">
+                <span class="repo-name">{{ r.owner }}/{{ r.name }}</span>
+                {% if r.language %}
+                <span class="lang-badge {{ r.language|lower }}">{{ r.language }}</span>
+                {% endif %}
+            </div>
+            {% set desc = r.description_cn or r.description %}
+            {% if desc %}
+            <div class="repo-desc{% if r.description_cn %} cn{% endif %}">{{ desc[:120] }}{% if desc|length > 120 %}...{% endif %}</div>
+            {% endif %}
+            <div class="repo-meta">
+                {% if r.stars %}
+                <span class="repo-meta-item">&#9733; {{ "{:,}".format(r.stars) }}</span>
+                {% endif %}
+                {% if r.rank %}
+                <span class="repo-meta-item">#{{ r.rank }}</span>
+                {% endif %}
+                {% if r.stars_today %}
+                <span class="repo-meta-item trending">&#9650; {{ "{:,}".format(r.stars_today) }}</span>
+                {% endif %}
+                {% if r.added_at %}
+                <span class="repo-meta-item">关注于 {{ r.added_at.strftime("%Y-%m-%d") if r.added_at is not string else r.added_at[:10] }}</span>
+                {% endif %}
+            </div>
+        </div>
+    </a>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <div class="empty-icon">&#9734;</div>
+    <h3>还没有关注任何项目</h3>
+    <p>运行 <code>python cli.py watch --repo owner/name</code> 关注项目</p>
+    <p style="margin-top:8px;">
+        <a href="/" style="font-size:14px;font-weight:500;">&larr; 去首页发现项目</a>
+    </p>
+</div>
+{% endif %}
+
+{% endblock %}

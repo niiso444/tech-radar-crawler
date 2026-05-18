@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Tech Radar{% endblock %}</title>
+    <meta name="description" content="多源技术信息聚合平台 — GitHub Trending + Linux.do + Telegram 技术群">
+    <meta property="og:title" content="Tech Radar — 技术信息聚合">
+    <meta property="og:description" content="每日更新 GitHub Trending、Linux.do、Telegram 技术群">
+    <meta property="og:image" content="/static/og-image.png">
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <nav>
+        <a href="/all" class="brand">Tech Radar</a>
+        <a href="/all" class="{{ 'active' if request.path == '/all' }}">全部</a>
+        <a href="/github" class="{{ 'active' if request.path == '/github' }}">GitHub</a>
+        <a href="/linuxdo" class="{{ 'active' if request.path == '/linuxdo' }}">Linux.do</a>
+        <a href="/telegram" class="{{ 'active' if request.path == '/telegram' }}">TG</a>
+
+        <a href="/brain" class="{{ 'active' if request.path == '/brain' }}">网络</a>
+        <a href="/watched" class="{{ 'active' if request.path == '/watched' }}">关注</a>
+        <div class="nav-right">
+            <form class="nav-search" action="/search" method="get">
+                <input type="text" name="q" placeholder="搜索..." value="{{ query or '' }}">
+            </form>
+            <span class="nav-date">{% block nav_date %}{% endblock %}</span>
+            <button id="darkToggle" aria-label="切换暗色模式" type="button">🌙</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        {% block content %}{% endblock %}
+    </div>
+
+    <footer>
+        Tech Radar &copy; 2026 &middot; GitHub + Linux.do + Telegram &middot; 每日自动更新
+    </footer>
+
+    <script src="/static/app.js" defer></script>
+</body>
+</html>
